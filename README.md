@@ -30,13 +30,3 @@ Location updates require location permission and work best on a physical device.
 ## Stack
 
 SwiftUI · Firebase Firestore · Core Location · MapKit
-
-## Project scope and engineering notes
-
-> **Project focus:** SwiftUI prototype for coordinating small motorcycle group rides with invite codes, rider rosters and location sharing.
-
-This is an in-progress iOS prototype. Firebase configuration and secure Firestore rules are required; location sharing needs explicit consent and is not an emergency-response system.
-
-### Verification status
-
-Build, automated tests, accessibility, responsive behaviour, deployment availability and Lighthouse metrics must be recorded from an actual run. No score or live availability is asserted until measured.
