@@ -3,7 +3,7 @@ import Testing
 
 struct RoadTripTests {
     @Test func inviteCodeNormalizationRemovesUnsupportedCharacters() {
-        #expect(RideCode.normalize(" ab-12 c3 ") == "AB12C3")
+        #expect(RideCode.normalize(" ab-23 c4 ") == "AB23C4")
         #expect(RideCode.normalize("io01") == "")
     }
 
