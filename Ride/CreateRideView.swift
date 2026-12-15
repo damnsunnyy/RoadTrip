@@ -86,12 +86,12 @@ struct CreateRideView: View {
                             Image(systemName: "person.3.fill")
                                 .foregroundStyle(.orange)
 
-                            Text("Up to 6 riders")
+                            Text("Up to \(RideCode.maxRiders) riders")
                                 .fontWeight(.medium)
 
                             Spacer()
 
-                            Text("6 MAX")
+                            Text("\(RideCode.maxRiders) MAX")
                                 .font(.caption)
                                 .fontWeight(.bold)
                                 .padding(.horizontal, 10)
@@ -237,7 +237,7 @@ struct CreateRideView: View {
                     riderID
                 ],
 
-                "maxRiders": 6,
+                "maxRiders": RideCode.maxRiders,
 
                 "rideStarted": false,
 
@@ -279,17 +279,9 @@ struct CreateRideView: View {
 
     private func generateUniqueRideCode() async throws -> String {
 
-        let characters = Array(
-            "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
-        )
+        for _ in 0..<RideCode.maxGenerationAttempts {
 
-        while true {
-
-            let code = String(
-                (0..<6).map { _ in
-                    characters.randomElement()!
-                }
-            )
+            let code = RideCode.generate()
 
             let document = try await db
                 .collection("rides")
@@ -300,6 +292,8 @@ struct CreateRideView: View {
                 return code
             }
         }
+
+        throw RideError.codeGenerationFailed
     }
 }
 
