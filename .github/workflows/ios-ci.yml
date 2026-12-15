@@ -1,0 +1,33 @@
+name: RoadTrip iOS CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: roadtrip-ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Validate ride rules and build iOS app
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v5
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode.app
+      - name: Resolve Firebase packages
+        run: xcodebuild -resolvePackageDependencies -project RoadTrip.xcodeproj -scheme RoadTrip
+      - name: Run isolated ride-code checks
+        run: |
+          swiftc RoadTrip/RideCode.swift scripts/ride-code-check.swift -o "$RUNNER_TEMP/ride-code-check"
+          "$RUNNER_TEMP/ride-code-check"
+      - name: Build iOS simulator target
+        run: |
+          xcodebuild             -project RoadTrip.xcodeproj             -scheme RoadTrip             -destination 'generic/platform=iOS Simulator'             -derivedDataPath "$RUNNER_TEMP/RoadTripDerivedData"             CODE_SIGNING_ALLOWED=NO             build

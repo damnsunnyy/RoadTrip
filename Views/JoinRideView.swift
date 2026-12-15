@@ -100,14 +100,7 @@ struct JoinRideView: View {
                     )
                     .onChange(of: rideCode) {
 
-                        rideCode = String(
-                            rideCode
-                                .uppercased()
-                                .filter {
-                                    $0.isLetter || $0.isNumber
-                                }
-                                .prefix(6)
-                        )
+                        rideCode = RideCode.normalize(rideCode)
                     }
 
                 // Join button
@@ -154,7 +147,7 @@ struct JoinRideView: View {
                         )
                         .isEmpty
                     ||
-                    rideCode.count != 6
+                    !RideCode.isValid(rideCode)
                     ||
                     isJoining
                 )
@@ -197,162 +190,85 @@ struct JoinRideView: View {
 
     private func joinRide() async {
 
-        let code = rideCode.trimmingCharacters(
-            in: .whitespacesAndNewlines
-        )
-
+        let code = RideCode.normalize(rideCode)
         let cleanRiderName = riderName.trimmingCharacters(
             in: .whitespacesAndNewlines
         )
 
-        guard code.count == 6 else {
-
-            errorMessage =
-                "Please enter a valid 6-character ride code."
-
+        guard RideCode.isValid(code) else {
+            errorMessage = "Please enter a valid 6-character ride code."
             showError = true
-
             return
         }
 
         guard !cleanRiderName.isEmpty else {
-
-            errorMessage =
-                "Please enter your name."
-
+            errorMessage = "Please enter your name."
             showError = true
-
             return
         }
 
         isJoining = true
 
-        // Create rider ID if this device does not have one
-
         if riderID.isEmpty {
             riderID = UUID().uuidString
         }
 
+        let currentRiderID = riderID
+        let rideReference = db.collection("rides").document(code)
+
         do {
+            let result = try await db.runTransaction { transaction, errorPointer -> Any? in
+                do {
+                    let document = try transaction.getDocument(rideReference)
 
-            // Get ride from Firebase
-
-            let document = try await db
-                .collection("rides")
-                .document(code)
-                .getDocument()
-
-            guard let data = document.data() else {
-
-                throw RideError.rideNotFound
-            }
-
-            let name =
-                data["rideName"] as? String
-                ?? "this ride"
-
-            let members =
-                data["members"] as? [String]
-                ?? []
-
-            let memberIDs =
-                data["memberIDs"] as? [String]
-                ?? []
-
-            let maxRiders =
-                data["maxRiders"] as? Int
-                ?? 6
-
-            // Check if this rider already joined
-
-            if memberIDs.contains(riderID) {
-
-                await MainActor.run {
-
-                    rideName = name
-                    joinedRideCode = code
-                    isJoining = false
-                    showRideScreen = true
-                }
-
-                return
-            }
-
-            // Check maximum riders
-
-            if members.count >= maxRiders {
-
-                throw RideError.rideFull
-            }
-
-            // Add rider to Firebase
-
-            try await db
-                .collection("rides")
-                .document(code)
-                .updateData([
-
-                    "members": FieldValue.arrayUnion([
-                        cleanRiderName
-                    ]),
-
-                    "memberIDs": FieldValue.arrayUnion([
-                        riderID
-                    ])
-                ])
-
-            // Open RideView
-
-            await MainActor.run {
-
-                rideName = name
-
-                joinedRideCode = code
-
-                isJoining = false
-
-                showRideScreen = true
-            }
-
-        } catch {
-
-            await MainActor.run {
-
-                isJoining = false
-
-                if let rideError = error as? RideError {
-
-                    switch rideError {
-
-                    case .rideNotFound:
-
-                        errorMessage =
-                            "No ride was found with this code."
-
-                    case .rideFull:
-
-                        errorMessage =
-                            "This ride already has 6 riders."
+                    guard let data = document.data() else {
+                        throw RideError.rideNotFound
                     }
 
-                } else {
+                    let name = data["rideName"] as? String ?? "this ride"
+                    let members = data["members"] as? [String] ?? []
+                    let memberIDs = data["memberIDs"] as? [String] ?? []
+                    let maxRiders = data["maxRiders"] as? Int ?? RideCode.maxRiders
 
-                    errorMessage =
-                        error.localizedDescription
+                    // Joining twice from the same device is idempotent.
+                    if memberIDs.contains(currentRiderID) {
+                        return name
+                    }
+
+                    // Capacity check and member write happen in one transaction.
+                    guard members.count < maxRiders else {
+                        throw RideError.rideFull
+                    }
+
+                    transaction.updateData([
+                        "members": FieldValue.arrayUnion([cleanRiderName]),
+                        "memberIDs": FieldValue.arrayUnion([currentRiderID])
+                    ], forDocument: rideReference)
+
+                    return name
+                } catch {
+                    errorPointer?.pointee = error as NSError
+                    return nil
                 }
+            }
 
+            let joinedRideName = result as? String ?? "this ride"
+
+            await MainActor.run {
+                rideName = joinedRideName
+                joinedRideCode = code
+                isJoining = false
+                showRideScreen = true
+            }
+        } catch {
+            await MainActor.run {
+                isJoining = false
+                errorMessage = (error as? RideError)?.localizedDescription
+                    ?? error.localizedDescription
                 showError = true
             }
         }
     }
-}
-
-// MARK: - Ride Errors
-
-private enum RideError: Error {
-
-    case rideNotFound
-    case rideFull
 }
 
 #Preview {

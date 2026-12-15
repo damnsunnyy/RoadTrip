@@ -1,0 +1,30 @@
+name: Feature request
+description: Propose a focused RoadTrip feature
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Rider problem
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behaviour
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Create or join ride
+        - Rider membership
+        - Live location and map
+        - Ride leadership
+        - Notifications
+        - Privacy and security
+    validations:
+      required: true
