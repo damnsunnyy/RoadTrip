@@ -3,7 +3,7 @@ import Foundation
 @main
 struct RideCodeCheck {
     static func main() {
-        precondition(RideCode.normalize(" ab-12 c3 ") == "AB12C3")
+        precondition(RideCode.normalize(" ab-23 c4 ") == "AB23C4")
         precondition(RideCode.normalize("io01") == "")
         precondition(RideCode.isValid("AB2C3D"))
         precondition(!RideCode.isValid("AB0C3D"))
