@@ -1623,6 +1623,18 @@ VStack(spacing: 14) {
 
                                 "Your rider account could not be found in this ride."
 
+                        case .rideFull:
+
+                            errorMessage =
+
+                                "This ride has reached its six-rider limit."
+
+                        case .codeGenerationFailed:
+
+                            errorMessage =
+
+                                "A unique ride code could not be generated. Please try again."
+
                         }
 
                     } else {
