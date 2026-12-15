@@ -1943,13 +1943,4 @@ struct RiderRow: View {
 
 }
 
-// MARK: - Ride Errors
-
-private enum RideError: Error {
-
-    case rideNotFound
-
-    case riderNotFound
-
-}
 
